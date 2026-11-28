@@ -63,12 +63,22 @@ pub enum OrderSide {
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 pub enum OrderStatus {
     #[default]
+    #[serde(alias = "OPEN", alias = "open")]
     Open,
+    #[serde(alias = "NEW", alias = "new")]
     New,
+    #[serde(alias = "CLOSED", alias = "closed")]
     Closed,
+    #[serde(alias = "CANCELED", alias = "canceled")]
     Canceled,
+    #[serde(alias = "FILLED", alias = "filled")]
     Filled,
+    #[serde(alias = "PARTIALLY_FILLED", alias = "partially_filled")]
     PartiallyFilled,
+    #[serde(alias = "REJECTED", alias = "rejected")]
+    Rejected,
+    #[serde(alias = "EXPIRED", alias = "expired")]
+    Expired,
 }
 
 impl Hasher {
