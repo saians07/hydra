@@ -48,6 +48,7 @@ pub struct OrderResponse {
     pub orig_quantity: Decimal,
     pub executed_quantity: String,
     pub client_order_id: Option<String>,
+    pub status: Option<OrderStatus>,
 }
 
 impl Pair {
