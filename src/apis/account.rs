@@ -18,7 +18,7 @@ pub trait Account {
     ) -> Result<Vec<OrderPosition>, ArgusErr>;
     async fn private_fetch_order(
         &self,
-        symbol: String,
-        order_id: String,
-    ) -> Result<OrderPosition, ArgusErr>;
+        symbol: Pair,
+        order_id: Option<String>,
+    ) -> Result<Vec<OrderPosition>, ArgusErr>;
 }
