@@ -40,21 +40,14 @@ pub struct Pair {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct OrderResponse {
-    pub pair: Pair,
-    pub market_id: Box<str>,
-    pub order_id: i64,
-    pub order_type: OrderType,
-    pub order_side: OrderSide,
-    pub trade_id: Vec<i64>,
-    pub client_order_id: Option<String>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct OrderPosition {
-    pub symbol: String,
     pub order_id: String,
-    pub client_order_id: String,
-    pub status: OrderStatus,
+    pub symbol: Option<String>, // we get symbol when we request an order without detailing the symbol
+    pub order_type: Option<OrderType>,
+    pub order_side: Option<OrderSide>,
+    pub price: Option<Decimal>,
+    pub orig_quantity: Decimal,
+    pub executed_quantity: String,
+    pub client_order_id: Option<String>,
 }
 
 impl Pair {
