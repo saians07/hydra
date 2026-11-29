@@ -38,7 +38,7 @@ pub struct Pair {
     pub quote: String,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 pub struct OrderResponse {
     pub order_id: String,
     pub symbol: Option<String>, // we get symbol when we request an order without detailing the symbol
