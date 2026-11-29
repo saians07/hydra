@@ -20,8 +20,8 @@ use crate::{
         wallet::{Balance, Balances, Wallet},
     },
     core::{
-        dtos::{OrderBook, OrderPosition, OrderRequest, OrderResponse, Pair, TimeRange},
-        enums::{Hasher, RequestType, TimeFrame},
+        dtos::{OrderBook, OrderRequest, OrderResponse, Pair, TimeRange},
+        enums::{Hasher, OrderStatus, RequestType, TimeFrame},
         helper::generate_request_body,
     },
 };
@@ -62,7 +62,7 @@ impl Account for Binance {
         &self,
         pair: Option<Pair>,
         recv_window: Option<i64>,
-    ) -> Result<Vec<OrderPosition>, ArgusErr> {
+    ) -> Result<Vec<OrderResponse>, ArgusErr> {
         let mut query = generate_timestamp_query().await;
         if let Some(pr) = pair {
             query += format!("&symbol={}", pr.create_type_1()).as_str()
@@ -79,16 +79,45 @@ impl Account for Binance {
             self.private_api_url, "/api/v3/openOrders?", query, signed_query
         );
 
-        self.send_request::<Vec<OrderPosition>>(&endpoint, RequestType::GET, None, headers)
-            .await
+        let res: Vec<OrderResponse> = self
+            .send_request::<Vec<BNBOrderResponse>>(&endpoint, RequestType::GET, None, headers)
+            .await?
+            .into_iter()
+            .map(Into::into)
+            .collect();
+
+        Ok(res)
     }
 
     async fn private_fetch_order(
         &self,
-        symbol: String,
-        order_id: String,
-    ) -> Result<OrderPosition, ArgusErr> {
-        unimplemented!()
+        symbol: Pair,
+        order_id: Option<String>,
+    ) -> Result<Vec<OrderResponse>, ArgusErr> {
+        let sym = symbol.create_type_1();
+        let mut query = generate_timestamp_query().await;
+        query += format!("&symbol={}", sym).as_str();
+        if let Some(ord) = order_id {
+            query += format!("&orderId={}", ord).as_str();
+        }
+
+        let headers = generate_base_headers(Some(self.api_key.to_owned())).await;
+
+        let signed_query = self.sign_request(&query).await?;
+
+        let endpoint = format!(
+            "{}{}{}&signature={}",
+            self.private_api_url, "/api/v3/openOrders?", query, signed_query
+        );
+
+        let res: Vec<OrderResponse> = self
+            .send_request::<Vec<BNBOrderResponse>>(&endpoint, RequestType::GET, None, headers)
+            .await?
+            .into_iter()
+            .map(Into::into)
+            .collect();
+
+        Ok(res)
     }
 }
 
@@ -246,7 +275,10 @@ impl Request for Binance {
 
 #[async_trait]
 impl SpotOrder for Binance {
-    async fn private_send_order(&self, order: OrderRequest) -> Result<OrderResponse, ArgusErr> {
+    async fn private_send_order_request(
+        &self,
+        order: OrderRequest,
+    ) -> Result<OrderResponse, ArgusErr> {
         let mut headers = generate_base_headers(Some(self.api_key.to_owned())).await;
         headers.insert(
             "Content-Type",
@@ -284,16 +316,16 @@ impl SpotOrder for Binance {
             )
             .await?;
 
-        let resp = OrderResponse {
-            pair: order.pair,
-            order_id: bnb_resp.order_id,
-            market_id: self.id.to_owned(),
-            order_type: order.order_type,
-            order_side: order.order_side,
-            trade_id: bnb_resp.fills.iter().map(|x| x.trade_id).collect(),
-            client_order_id: order.client_order_id,
-        };
-        Ok(resp)
+        // let resp = OrderResponse {
+        //     pair: order.pair,
+        //     order_id: bnb_resp.order_id,
+        //     market_id: self.id.to_owned(),
+        //     order_type: Some(order.order_type),
+        //     order_side: order.order_side,
+        //     trade_id: bnb_resp.fills.iter().map(|x| x.trade_id).collect(),
+        //     client_order_id: order.client_order_id,
+        // };
+        Ok(bnb_resp.into())
     }
 }
 
@@ -415,6 +447,7 @@ struct BNBOrderRequest {
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 struct BNBOrderResponse {
+    symbol: String,
     #[serde(rename = "orderId")]
     order_id: i64,
     #[serde(rename = "clientOrderId")]
@@ -423,19 +456,17 @@ struct BNBOrderResponse {
     quote_quantity: Decimal,
     #[serde(rename = "executedQty")]
     executed_quantity: Decimal,
-    fills: Vec<BinanceFillOrder>,
+    fills: Option<Vec<BnBFillOrder>>,
     #[serde(rename = "origQty")]
-    original_quantity: Decimal,
-    #[serde(rename = "origQuoteOrderQty")]
-    original_quote_quantity: Decimal,
-    price: Decimal,
-    status: BNBOrderStatus,
-    #[serde(rename = "transactTime")]
-    transaction_time: i64,
+    original_quantity: Option<Decimal>,
+    // #[serde(rename = "origQuoteOrderQty")]
+    // original_quote_quantity: Decimal,
+    price: String,
+    status: OrderStatus,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
-struct BinanceFillOrder {
+struct BnBFillOrder {
     commission: Decimal,
     #[serde(rename = "commissionAsset")]
     commission_asset: String,
@@ -485,5 +516,28 @@ impl BNBAccountInfo {
         }
 
         Ok(balances)
+    }
+}
+
+impl From<BNBOrderResponse> for OrderResponse {
+    fn from(value: BNBOrderResponse) -> Self {
+        OrderResponse {
+            symbol: Some(value.symbol),
+            order_id: value.order_id.to_string(),
+            status: value.status.into(),
+            price: Some(Decimal::from_str(&value.price).unwrap_or_default()),
+            orig_quantity: Decimal::from_str(&value.price).unwrap_or_default(),
+            ..Default::default()
+        }
+    }
+}
+
+impl From<BNBOrderStatus> for OrderStatus {
+    fn from(value: BNBOrderStatus) -> Self {
+        match value {
+            BNBOrderStatus::New => OrderStatus::New,
+            BNBOrderStatus::Filled => OrderStatus::Filled,
+            _ => OrderStatus::Closed,
+        }
     }
 }
