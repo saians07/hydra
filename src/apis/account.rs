@@ -6,7 +6,7 @@ use argus::errors::ArgusErr;
 use async_trait::async_trait;
 use serde::de::DeserializeOwned;
 
-use crate::core::dtos::{OrderPosition, Pair};
+use crate::core::dtos::{OrderResponse, Pair};
 
 #[async_trait]
 pub trait Account {
@@ -15,10 +15,10 @@ pub trait Account {
         &self,
         pair: Option<Pair>,
         recv_window: Option<i64>,
-    ) -> Result<Vec<OrderPosition>, ArgusErr>;
+    ) -> Result<Vec<OrderResponse>, ArgusErr>;
     async fn private_fetch_order(
         &self,
         symbol: Pair,
         order_id: Option<String>,
-    ) -> Result<Vec<OrderPosition>, ArgusErr>;
+    ) -> Result<Vec<OrderResponse>, ArgusErr>;
 }
