@@ -18,11 +18,8 @@ use crate::{
         request::Request,
         trades::spot::SpotOrder,
         wallet::{Balance, Balances, Wallet},
-    },
-    core::{
-        dtos::{OrderBook, OrderRequest, OrderResponse, Pair, TimeRange},
-        enums::{Hasher, OrderStatus, RequestType, TimeFrame},
-        helper::generate_request_body,
+    }, core::{
+        dtos::{OrderBook, OrderRequest, OrderResponse, Pair, TimeRange}, enums::{CancelRestriction, Hasher, OrderStatus, RequestType, TimeFrame}, helper::generate_request_body,
     },
 };
 
@@ -275,6 +272,9 @@ impl Request for Binance {
 
 #[async_trait]
 impl SpotOrder for Binance {
+    async fn cancel_order_request(&self, symbol: String, order_id: Option<String>, cancel_restriction: Option<CancelRestriction) -> Result<OrderResponse, ArgusErr> {
+        unimplemented!()
+    }
     async fn private_send_order_request(
         &self,
         order: OrderRequest,
