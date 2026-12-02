@@ -81,6 +81,15 @@ pub enum OrderStatus {
     Expired,
 }
 
+#[derive(Debug, Default, Serialize, Deserialize)]
+pub enum CancelRestriction {
+    #[default]
+    #[serde(alias = "ONLY_NEW")]
+    OnlyNew,
+    #[serde(alias = "ONLY_PARTIALLY_FIELD")]
+    OnlyPartialyField,
+}
+
 impl Hasher {
     pub fn hash(&self, raw_string: &str, key: &str) -> Result<Box<str>, ArgusErr> {
         match self {
